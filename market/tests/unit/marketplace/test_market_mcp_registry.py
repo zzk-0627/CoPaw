@@ -48,8 +48,8 @@ async def test_list_market_mcps_maps_tdsql_metadata_to_market_items():
     assert items[0].client_key == "weather"
     assert items[0].bbk_ids == ["100"]
     assert items[0].content_path == "/market/mcp-item-1/mcp.json"
-    assert items[0].updater_id == "updater"
-    assert items[0].updater_name == "更新人"
+    assert items[0].updator_id == "updater"
+    assert items[0].updator_name == "更新人"
     sql = db.fetch_all.call_args.args[0]
     assert "FROM swe_marketplace_mcps" in sql
     assert "updator_id, updator_name" in sql

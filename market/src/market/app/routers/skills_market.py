@@ -806,6 +806,7 @@ async def _sync_skill_to_market_db(
         skill_id=skill_id,
         skill_name=imported_name,
         cn_name=resolved_cn_name,
+        description=market_item.description if market_item else "",
         version=market_item.version if market_item else "1.0.0",
         category_id=category_id,
         bbk_ids=bbk_ids,

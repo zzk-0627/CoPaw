@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 import asyncio
+import pytest
 from types import SimpleNamespace
 
 from fastapi import FastAPI
@@ -934,8 +935,8 @@ def test_browse_skill_uses_current_version_and_updater(tmp_path):
         version="1.0.0",
         creator_id="creator-id",
         creator_name="创建人",
-        updater_id="updater-id",
-        updater_name="更新人",
+        updator_id="updater-id",
+        updator_name="更新人",
     )
 
     result = _browse_item_dict(
@@ -946,8 +947,8 @@ def test_browse_skill_uses_current_version_and_updater(tmp_path):
 
     assert result["version"] == "1.0.0"
     assert result["creator_name"] == "创建人"
-    assert result["updater_id"] == "updater-id"
-    assert result["updater_name"] == "更新人"
+    assert result["updator_id"] == "updater-id"
+    assert result["updator_name"] == "更新人"
 
 
 def test_mcp_browse_stats_use_name_and_completed_calls(tmp_path):
@@ -1011,3 +1012,43 @@ def test_browse_can_skip_statistics_query(tmp_path):
     assert response.json()["items"][0]["item_id"] == "item-1"
     assert response.json()["stats_available"] is False
     assert app.state.marketplace.db.fetch_all.await_count == 1
+
+
+@pytest.mark.parametrize("resource_type", ["skill", "mcp"])
+@pytest.mark.parametrize("include_stats", ["false", "true"])
+@pytest.mark.parametrize("has_updator", [False, True])
+def test_browse_returns_canonical_updator_fields(
+    tmp_path,
+    resource_type,
+    include_stats,
+    has_updator,
+):
+    from market.marketplace.fs import save_index
+    from market.marketplace.models import MarketItem
+
+    app = _make_app(tmp_path)
+    metadata = (
+        {"updator_id": "operator", "updator_name": "更新人"}
+        if has_updator
+        else {}
+    )
+    item = MarketItem(
+        item_id="item-1",
+        item_type=resource_type,
+        name="example",
+        creator_id="creator",
+        creator_name="创建人",
+        **metadata,
+    )
+    save_index(app.state.marketplace.marketplace_root, "src_a", [item])
+    response = TestClient(app).get(
+        f"/api/market/browse?resource_type={resource_type}&include_stats={include_stats}",
+        headers={"X-Source-Id": "src_a", "X-Bbk-Id": "100"},
+    )
+    assert response.status_code == 200
+    result = response.json()["items"][0]
+    assert result["updator_id"] == ("operator" if has_updator else "")
+    assert result["updator_name"] == ("更新人" if has_updator else "")
+    assert result["creator_name"] == "创建人"
+    assert "updater_id" not in result
+    assert "updater_name" not in result

@@ -1,4 +1,4 @@
-import { Card, Tag, Typography, Button, Space, Popconfirm, Dropdown, Popover, type MenuProps } from "antd";
+import { Tag, Typography, Button, Popconfirm, Dropdown, Popover, type MenuProps } from "antd";
 import { MarketSkill } from "../../api/modules/market";
 import { BBK_ID_TO_NAME_MAP } from "../../constants/bbk";
 import { Users, PhoneCall, Calendar, GitBranch, CheckCircle, Sparkles, Tag as TagIcon, Eye, Trash2, Send, MoreVertical, Archive, Building2, BarChart3 } from "lucide-react";
@@ -342,10 +342,10 @@ export function SkillCard({ skill, onClick, onDistribute, onLookupOwners, onUnpu
               <span>v{skill.version}</span>
             </div>
           )}
-          {(skill.updater_name || skill.creator_name) && (
+          {(skill.updator_name || skill.creator_name) && (
             <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
               <Users size={12} />
-              <span>{skill.updater_name || skill.creator_name}</span>
+              <span>{skill.updator_name || skill.creator_name}</span>
             </div>
           )}
         </div>

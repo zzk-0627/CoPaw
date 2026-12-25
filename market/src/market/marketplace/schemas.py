@@ -66,8 +66,8 @@ class MarketSkillResponse(BaseModel):
     version: str
     creator_id: str
     creator_name: str
-    updater_id: str = ""
-    updater_name: str = ""
+    updator_id: str = ""
+    updator_name: str = ""
     category_id: Optional[int]
     bbk_ids: list[str]
     status: str
@@ -390,8 +390,8 @@ class MarketMCPItem(BaseModel):
     version: str = "1.0.0"
     creator_id: str
     creator_name: str = ""
-    updater_id: str = ""
-    updater_name: str = ""
+    updator_id: str = ""
+    updator_name: str = ""
     category_id: Optional[int] = None
     bbk_ids: list[str] = Field(default_factory=list)
     created_at: Optional[str] = None

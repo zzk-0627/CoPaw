@@ -614,6 +614,9 @@ def test_publish_skill_upload_reactivates_inactive_skill(tmp_path):
     inactive_item = next(i for i in items if i.item_id == item_id)
     assert inactive_item.status == "inactive"
 
+    # 上传复用已有数据库记录，验证覆盖更新真正写入列表元数据。
+    svc.db.fetch_one.return_value = {"id": 1}
+
     # 第三步：创建同名技能的 zip 文件并上传
     zip_buffer = io.BytesIO()
     with zipfile.ZipFile(zip_buffer, "w") as zf:
@@ -647,6 +650,16 @@ def test_publish_skill_upload_reactivates_inactive_skill(tmp_path):
     reactivated_item = next(i for i in items if i.item_id == item_id)
     assert reactivated_item.status == "active"
     assert reactivated_item.version == "1.0.1"  # patch 版本递增
+    assert data["description"] == "updated"
+    assert reactivated_item.description == "updated"
+    metadata_updates = [
+        call
+        for call in svc.db.execute.await_args_list
+        if "UPDATE swe_marketplace_skills" in call.args[0]
+    ]
+    assert len(metadata_updates) == 2  # 下架及覆盖上传
+    upload_params = metadata_updates[-1].args[1]
+    assert upload_params[3] == "updated"  # description 写入列表数据库
 
 
 def test_publish_upload_rejects_nested_zip_path_traversal(tmp_path):
@@ -1206,3 +1219,52 @@ def test_update_statistics_config_non_manager_returns_403(tmp_path):
 #     data = resp.json()
 #     assert "processed" in data
 #     assert "errors" in data
+
+
+def test_publish_upload_syncs_description_on_create_overwrite_and_clear(
+    tmp_path,
+):
+    from market.marketplace.fs import load_index
+
+    app = _make_app(tmp_path)
+    svc = app.state.marketplace
+    client = TestClient(app)
+    headers = {
+        "X-Source-Id": "src_a",
+        "X-Manager": "true",
+        "X-User-Id": "u1",
+        "X-User-Name": "User",
+    }
+    for index, description in enumerate(["首次描述", "更新后的描述", ""]):
+        archive = io.BytesIO()
+        with zipfile.ZipFile(archive, "w") as package:
+            package.writestr(
+                "demo/SKILL.md",
+                "---\nname: demo\ndescription: "
+                + json.dumps(description, ensure_ascii=False)
+                + "\n---\n# Demo\n",
+            )
+        svc.db.execute.reset_mock()
+        svc.db.fetch_one.return_value = {"id": 1} if index else None
+        response = client.post(
+            "/api/market/skills/publish-upload?overwrite=true",
+            headers=headers,
+            files={
+                "file": ("demo.zip", archive.getvalue(), "application/zip"),
+            },
+        )
+        assert response.status_code == 201
+        assert response.json()["description"] == description
+        assert (
+            load_index(svc.marketplace_root, "src_a")[0].description
+            == description
+        )
+        writes = [
+            call
+            for call in svc.db.execute.await_args_list
+            if "UPDATE swe_marketplace_skills" in call.args[0]
+            or "INSERT INTO swe_marketplace_skills" in call.args[0]
+        ]
+        assert len(writes) == 1
+        parameters = writes[0].args[1]
+        assert parameters[3 if index else 5] == description

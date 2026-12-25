@@ -1738,3 +1738,32 @@ def test_normalize_mcp_config_data_empty_input():
     assert normalize_mcp_config_data(None) == {}
     assert normalize_mcp_config_data("not a dict") == {}
     assert normalize_mcp_config_data({}) == {}
+
+
+@pytest.mark.parametrize("item_type", ["skill", "mcp"])
+def test_index_preserves_updator_and_writes_canonical_names(
+    tmp_path,
+    item_type,
+):
+    from market.marketplace.fs import get_index_path, load_index, save_index
+
+    data = {
+        "item_id": "item-1",
+        "item_type": item_type,
+        "name": "example",
+        "creator_id": "creator",
+        "updator_id": "operator",
+        "updator_name": "更新人",
+    }
+    path = get_index_path(tmp_path, "source_a")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"items": [data]}), encoding="utf-8")
+    items = load_index(tmp_path, "source_a")
+    assert items[0].updator_id == "operator"
+    assert items[0].updator_name == "更新人"
+    save_index(tmp_path, "source_a", items)
+    saved = json.loads(path.read_text(encoding="utf-8"))["items"][0]
+    assert saved["updator_id"] == "operator"
+    assert saved["updator_name"] == "更新人"
+    assert "updater_id" not in saved
+    assert "updater_name" not in saved

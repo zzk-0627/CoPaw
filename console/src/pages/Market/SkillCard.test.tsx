@@ -69,7 +69,7 @@ describe("skill card independent statistics", () => {
   it("shows the latest updater when one is available", () => {
     render(
       <SkillCard
-        skill={{ ...skill, updater_name: "更新人" }}
+        skill={{ ...skill, updator_name: "更新人" }}
         onClick={() => {}}
         isManager={false}
       />,

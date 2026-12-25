@@ -20,7 +20,7 @@ describe("MCPCard updater display", () => {
   it("shows the latest updater when available", () => {
     render(
       <MCPCard
-        mcp={{ ...mcp, updater_name: "更新人" }}
+        mcp={{ ...mcp, updator_name: "更新人" }}
         onOpenDetail={() => {}}
       />,
     );
